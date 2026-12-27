@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f19" />
+  <title>QazTest — Тест платформасы</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
+</head>
+<body>
+  <div class="bg-stage" aria-hidden="true">
+    <div class="aurora">
+      <div class="aurora-band aurora-1"></div>
+      <div class="aurora-band aurora-2"></div>
+      <div class="aurora-band aurora-3"></div>
+    </div>
+    <canvas id="bg-canvas"></canvas>
+    <div class="bg-grid"></div>
+    <div class="bg-spotlight" id="bg-spotlight"></div>
+    <div class="bg-grain"></div>
+    <div class="bg-pulse" id="bg-pulse"></div>
+  </div>
+
+  <div class="container">
+    <header class="navbar glass">
+      <div class="logo" id="logo-trigger" onclick="goHome()">
+        <span class="logo-icon">⚡</span>
+        <span class="logo-text">QazTest</span>
+      </div>
+      <div class="nav-actions">
+        <button class="icon-pill" id="theme-toggle" type="button" title="Тақырыпты ауыстыру" aria-label="Тақырыпты ауыстыру">🌙</button>
+        <button class="icon-pill" type="button" onclick="openAdmin()" title="Админ панель" aria-label="Админ панель">🔐</button>
+      </div>
+    </header>
+
+    <main id="user-view">
+      <section id="sec-home" class="view active">
+        <div class="hero">
+          <h1>Біліміңді жаңа деңгейде сына</h1>
+        </div>
+        <div id="subjects-grid" class="grid"></div>
+      </section>
+
+      <section id="sec-tests" class="view hidden">
+        <button class="btn-back" type="button" onclick="showSection('sec-home')">← Пәндерге оралу</button>
+        <div class="section-head">
+          <h2 id="selected-subject-title">Пән атауы</h2>
+          <p>Тестті және өту режимін таңдаңыз</p>
+        </div>
+        <div id="tests-list" class="test-cards"></div>
+      </section>
+
+      <section id="sec-mode" class="view hidden">
+        <button class="btn-back" type="button" onclick="showSection('sec-tests')">← Тесттер тізіміне</button>
+        <div class="mode-box glass">
+          <h2 id="mode-test-title">Тест атауы</h2>
+          <p id="mode-test-count" class="muted">Базада барлығы: 0 сұрақ</p>
+
+          <div class="mode-grid">
+            <div class="mode-card" id="mode-blitz" role="button" tabindex="0" onclick="startQuiz(10)">
+              <div class="m-icon">⚡</div>
+              <h3>Блиц-тест</h3>
+              <p id="mode-blitz-desc">Кездейсоқ 10 сұрақ</p>
+            </div>
+            <div class="mode-card" id="mode-mid" role="button" tabindex="0" onclick="startQuiz(25)">
+              <div class="m-icon">🔥</div>
+              <h3>Орташа</h3>
+              <p id="mode-mid-desc">Кездейсоқ 25 сұрақ</p>
+            </div>
+            <div class="mode-card" id="mode-full" role="button" tabindex="0" onclick="startQuiz(0)">
+              <div class="m-icon">🎯</div>
+              <h3>Толық тест</h3>
+              <p id="mode-full-desc">Барлық сұрақтар</p>
+            </div>
+            <div class="mode-card highlight" role="button" tabindex="0" onclick="openStudyMode()">
+              <div class="m-icon">📖</div>
+              <h3>Конспект</h3>
+              <p>Барлық жауапты оқу</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="sec-quiz" class="view hidden">
+        <div class="quiz-top glass">
+          <button class="btn-sm ghost" type="button" onclick="confirmExitQuiz()">✕ Шығу</button>
+          <div class="progress-wrap">
+            <div class="progress-info">
+              <span id="q-progress-text">1 / 10</span>
+              <span id="q-score-pill">✓ 0</span>
+            </div>
+            <div class="progress-bar"><div id="q-progress-fill"></div></div>
+          </div>
+        </div>
+
+        <div id="quiz-card" class="quiz-card glass"></div>
+
+        <div class="quiz-controls">
+          <button id="btn-prev" class="btn ghost" type="button" onclick="prevQuestion()">← Артқа</button>
+          <button id="btn-next" class="btn primary" type="button" onclick="nextQuestion()">Келесі →</button>
+        </div>
+      </section>
+
+      <section id="sec-study" class="view hidden">
+        <div class="study-header">
+          <button class="btn-back" type="button" style="margin-bottom:0" onclick="showSection('sec-mode')">← Артқа</button>
+          <input type="text" id="study-search" class="search-input glass" placeholder="🔍 Сұрақ немесе жауап бойынша іздеу..." oninput="filterStudy()" />
+        </div>
+        <h2 id="study-title" style="margin-bottom: 16px;">Конспект</h2>
+        <div id="study-list" class="study-list"></div>
+      </section>
+
+      <section id="sec-result" class="view hidden">
+        <div class="result-card glass">
+          <div class="result-circle" id="res-percent">0%</div>
+          <h2 id="res-title">Нәтиже</h2>
+          <p id="res-subtitle" class="muted"></p>
+          <div class="result-stats">
+            <div class="stat-box ok"><b id="res-correct">0</b><span>Дұрыс</span></div>
+            <div class="stat-box bad"><b id="res-wrong">0</b><span>Қате</span></div>
+            <div class="stat-box"><b id="res-total">0</b><span>Барлығы</span></div>
+          </div>
+          <div class="result-actions">
+            <button id="btn-retry-wrong" class="btn warning hidden" type="button" onclick="retryWrong()">🔄 Қателерді қайталау</button>
+            <button class="btn primary" type="button" onclick="showSection('sec-mode')">Қайта тапсыру</button>
+            <button class="btn ghost" type="button" onclick="goHome()">Басты бетке</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <main id="admin-view" class="hidden">
+      <div id="admin-auth" class="auth-box glass">
+        <div class="lock-emoji">🔐</div>
+        <h2>Админ панелі</h2>
+        <p class="muted">Басқару үшін құпия сөзді енгізіңіз</p>
+        <input type="password" id="admin-pin-input" placeholder="••••••" autocomplete="current-password"
+               onkeydown="if(event.key==='Enter') loginAdmin()" />
+        <div class="btn-group">
+          <button class="btn primary" type="button" onclick="loginAdmin()">Кіру</button>
+          <button class="btn ghost" type="button" onclick="closeAdmin()">Жабу</button>
+        </div>
+      </div>
+
+      <div id="admin-dashboard" class="hidden">
+        <div class="admin-bar glass">
+          <h2>🛠 Басқару панелі</h2>
+          <div class="btn-group">
+            <button class="btn-sm ghost" type="button" onclick="refreshDatabase(true)" title="Деректерді жаңарту">↻ Жаңарту</button>
+            <button class="btn-sm danger" type="button" onclick="closeAdmin()">Шығу</button>
+          </div>
+        </div>
+
+        <div class="admin-tabs glass">
+          <button class="tab-btn active" type="button" data-tab="tab-subj">📚 Пәндер</button>
+          <button class="tab-btn" type="button" data-tab="tab-test">📝 Тесттер</button>
+          <button class="tab-btn" type="button" data-tab="tab-imp">⚡ Импорт</button>
+          <button class="tab-btn" type="button" data-tab="tab-qs">❓ Сұрақтар</button>
+          <button class="tab-btn" type="button" data-tab="tab-sec">⚙️ Баптау</button>
+        </div>
+
+        <div id="tab-subj" class="admin-panel active glass">
+          <h3>Жаңа пән қосу</h3>
+          <div class="form-row">
+            <input type="text" id="new-subj-icon" placeholder="📘" maxlength="4" style="max-width: 72px; min-width: 0; flex: 0 0 72px; text-align: center;" />
+            <input type="text" id="new-subj-name" placeholder="Пән атауы (мысалы: Бағдарламалау)" onkeydown="if(event.key==='Enter') createSubject()" />
+            <button class="btn primary" type="button" onclick="createSubject()">Қосу</button>
+          </div>
+          <div id="admin-subj-list" class="admin-list"></div>
+        </div>
+
+        <div id="tab-test" class="admin-panel hidden glass">
+          <h3>Жаңа тест қосу</h3>
+          <div class="form-row">
+            <select id="new-test-subj"></select>
+            <input type="text" id="new-test-name" placeholder="Тест атауы" onkeydown="if(event.key==='Enter') createTest()" />
+            <button class="btn primary" type="button" onclick="createTest()">Қосу</button>
+          </div>
+          <div id="admin-test-list" class="admin-list"></div>
+        </div>
+
+        <div id="tab-imp" class="admin-panel hidden glass">
+          <h3>Сұрақтарды жаппай жүктеу</h3>
+          <label class="field-label" for="imp-test-select">Қай тестке қосамыз?</label>
+          <select id="imp-test-select"></select>
+
+          <div class="import-methods">
+            <div class="method-box">
+              <h4>1. Мәтін арқылы қосу (Ең оңай)</h4>
+              <p class="muted small">Сұрақтарды бос жолмен бөліп қойыңыз. Дұрыс жауаптың алдына <b>*</b> (немесе <b>+</b>) қойыңыз:</p>
+              <textarea id="bulk-text" rows="8" placeholder="1. Сұрақ мәтіні?&#10;Қате жауап&#10;*Дұрыс жауап&#10;Қате жауап&#10;&#10;2. Келесі сұрақ?&#10;*Дұрыс жауап&#10;Қате жауап"></textarea>
+              <button class="btn primary" type="button" style="margin-top:10px; width:100%;" onclick="importFromText()">Мәтінді жүктеу</button>
+            </div>
+
+            <div class="method-box">
+              <h4>2. Файлдан жүктеу (.html / .json)</h4>
+              <p class="muted small">Дайын HTML тест файлын немесе JSON массивті таңдаңыз:</p>
+              <label class="file-drop" id="file-drop-zone">
+                <input type="file" id="import-file-input" accept=".html,.htm,.json" onchange="importFromFile(event)" hidden />
+                <span>📁 Файлды таңдау үшін басыңыз</span>
+              </label>
+              <div id="import-status" class="import-status hidden"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-qs" class="admin-panel hidden glass">
+          <div class="panel-head">
+            <h3>Сұрақтарды басқару</h3>
+          </div>
+
+          <div class="q-editor-box">
+            <h4 id="q-editor-title">Жаңа сұрақ қосу</h4>
+            <label class="field-label" for="manage-q-test">Тест</label>
+            <select id="manage-q-test" onchange="onManageTestChange()"></select>
+
+            <label class="field-label" for="q-edit-text">Сұрақ мәтіні</label>
+            <textarea id="q-edit-text" rows="2" placeholder="Сұрақ мәтінін жазыңыз..."></textarea>
+
+            <label class="field-label">Жауап нұсқалары (дұрысын радио батырмамен белгілеңіз)</label>
+            <div id="q-edit-opts"></div>
+
+            <div class="btn-group" style="justify-content:flex-start; margin-top:12px; flex-wrap:wrap;">
+              <button class="btn-sm ghost" type="button" onclick="addOptionRow()">➕ Нұсқа</button>
+              <button class="btn-sm primary" type="button" onclick="saveQuestion()">💾 Сақтау</button>
+              <button class="btn-sm ghost hidden" id="q-cancel-edit" type="button" onclick="resetQuestionForm()">Болдырмау</button>
+            </div>
+          </div>
+
+          <div class="q-list-head">
+            <h4>Сұрақтар тізімі <span id="admin-q-count" class="muted small"></span></h4>
+            <input type="text" id="admin-q-search" placeholder="🔍 Сұрақтардан іздеу..." oninput="renderAdminQuestions()" />
+          </div>
+          <div id="admin-q-list" class="admin-list"></div>
+        </div>
+
+        <div id="tab-sec" class="admin-panel hidden glass">
+          <div class="method-box" style="margin-bottom:16px;">
+            <h4>🔐 Админ құпия сөзін өзгерту</h4>
+            <p class="muted small" style="margin:6px 0 12px;">Құпия сөз осы браузерде хэштелген күйде сақталады. Кемінде 6 таңба болсын.</p>
+            <div class="form-col">
+              <input type="password" id="pin-old" placeholder="Ағымдағы құпия сөз" />
+              <input type="password" id="pin-new" placeholder="Жаңа құпия сөз" />
+              <input type="password" id="pin-new2" placeholder="Жаңа құпия сөзді қайталаңыз" />
+              <button class="btn primary" type="button" onclick="changePin()" style="align-self:flex-start;">💾 Сақтау</button>
+            </div>
+          </div>
+
+          <div class="method-box">
+            <h4>💾 Деректерді басқару (Supabase)</h4>
+            <p class="muted small" style="margin:6px 0 12px;">Барлық пәндер, тесттер және сұрақтар Supabase деректер қорында сақталады.</p>
+            <div class="btn-group" style="justify-content:flex-start; flex-wrap:wrap;">
+              <button class="btn ghost" type="button" onclick="exportAll()">⬇ Бэкап экспорттау (JSON)</button>
+              <button class="btn danger" type="button" onclick="resetAllData()">🗑 Барлық деректерді өшіру</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
