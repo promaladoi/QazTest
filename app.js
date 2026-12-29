@@ -2673,8 +2673,8 @@ document.addEventListener('keydown', e => {
   };
 })();
 
-/* ===== КОНСПЕКТ ІЗДЕУІ (ТЕК СҰРАҚТАРДЫҢ ІШІНЕН ІЗДЕУ + САРЫ ТҮСПЕН БЕЛГІЛЕУ) ===== */
-(() => {
+
+(()  {
   let currentHighlightRegex = null;
 
   function highlightText(rawText) {
@@ -2691,7 +2691,7 @@ document.addEventListener('keydown', e => {
     box.innerHTML = `<div class="empty-state glass"><div class="big">🔍</div><p>Ештеңе табылмады.</p></div>`;
     return;
   }
-  // Сары белгілеу тек сұрақ мәтініне (q.text) қолданылады, жауап таза күйінде қалады
+ 
   box.innerHTML = list.map((q, i) => `
     <div class="study-item glass">
     <div class="sq">${i + 1}. ${highlightText(q.text)}</div>
@@ -2710,7 +2710,7 @@ document.addEventListener('keydown', e => {
     return;
   }
 
-  // Егер тек сан жазылса (мысалы "3" немесе "11"), тек билет нөмірінен іздеу
+
   if (/^\d+$/.test(rawTerm)) {
     const ticketRegex = new RegExp(`^${rawTerm}(?:\\s*-\\s*билет|[.)\\s-])`, 'i');
     currentHighlightRegex = new RegExp(`^(${rawTerm}(?:\\s*-\\s*билет)?)`, 'i');
@@ -2726,7 +2726,7 @@ document.addEventListener('keydown', e => {
   const testRegex = new RegExp(pattern, 'i');
   currentHighlightRegex = new RegExp(pattern, 'gi');
 
-  // Тек сұрақтың өзінен (q.text) іздеу
+
   const filtered = allQs.filter(q => testRegex.test(String(q.text || '')));
 
   renderStudyList(filtered);
